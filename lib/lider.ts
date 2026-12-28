@@ -17,6 +17,10 @@ type Crudo = {
 const UNIDADES: Record<string, Unidad> = { kg: "kg", l: "L", lt: "L", unit: "un", un: "un" };
 const https = (u?: string) => (u?.startsWith("https://") ? u : null);
 
+/** El servidor de fotos de Lider entrega 2.000 px por defecto; se piden chicas para que carguen rápido. */
+const miniatura = (u: string | null) =>
+  u?.startsWith("https://i5.walmartimages.cl/") ? `${u.split("?")[0]}?odnHeight=240&odnWidth=240&odnBg=FFFFFF` : u;
+
 export function leerLider(crudos: Crudo[]): Producto[] {
   const vistos = new Map<string, Producto>();
   for (const c of crudos) {
@@ -31,7 +35,7 @@ export function leerLider(crudos: Crudo[]): Producto[] {
       id: c.productId,
       nombre: c.title,
       marca: c.brand ?? "",
-      imagen: https(c.imageUrl),
+      imagen: miniatura(https(c.imageUrl)),
       url: https(c.url) ?? urlLider(c.title),
       precio,
       precioNormal: (c.regularPrice ?? 0) > precio ? Math.round(c.regularPrice!) : null,
