@@ -23,6 +23,7 @@ Todas del 28-12-2026. El código entre paréntesis es el último commit de cada 
 | **0.5** Ajustes de uso (`f1c2855`) | Borrar listas, fotos livianas, filtro y máximo de resultados, productos coincidentes lado a lado, "más barato" destacado y mensaje de espera. |
 | **0.6** Búsqueda en casa (`1479676`) | Entiende "confort", "coca zero" y "yogur" como los escribe cada tienda, muestra primero lo que de verdad es lo buscado y cuántas búsquedas de Lider quedan. |
 | **0.7** Diccionario de la casa | Se le enseñan palabras desde la app ("cuando escriba X, busca Y"). Las que vienen incluidas están en `lib/diccionario.ts`. |
+| **0.8** Dos estrellas (`e3b39db`) | En cada búsqueda se destacan sólo el envase más barato (verde) y el más barato por kilo o litro (morado). |
 
 ## Desarrollo
 
