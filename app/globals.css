@@ -23,3 +23,6 @@ section { margin-top: 2rem; }
 .anotar { display: flex; flex-wrap: wrap; gap: .5rem; padding-bottom: 1rem; }
 .anotar p { width: 100%; margin: 0; }
 .anotar input { flex: 1 1 100%; min-width: 0; }
+.compra { list-style: none; padding: 0; }
+.compra li { padding: .4rem 0; }
+summary { cursor: pointer; padding: .5rem 0; }

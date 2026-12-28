@@ -201,9 +201,27 @@ export default function Pagina() {
         <ul>
           {listas.map((l) => (
             <li key={l.id}>
-              <button onClick={() => abrir(l)}>Abrir</button> <strong>{l.nombre}</strong>{" "}
-              {new Date(l.creada).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}{" · "}
-              {SUPERS.map((s) => `${s.nombre} ${clp(total(l.items.filter((i) => i.super === s.id)))}`).join(" · ")}
+              <details>
+                <summary>
+                  <strong>{l.nombre}</strong> {new Date(l.creada).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}{" · "}
+                  {SUPERS.map((s) => `${s.nombre} ${clp(total(l.items.filter((i) => i.super === s.id)))}`).join(" · ")}
+                </summary>
+                <div className="columnas">
+                  {SUPERS.map((s) => (
+                    <div key={s.id}>
+                      <h3>{s.nombre}</h3>
+                      <ul className="compra">
+                        {l.items.filter((i) => i.super === s.id).map((i) => (
+                          <li key={i.id}>
+                            <label><input type="checkbox" /> {i.cantidad} × {i.nombre} <small>{clp(i.precio * i.cantidad)}</small></label>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+                <button onClick={() => abrir(l)}>Usar como carrito</button>
+              </details>
             </li>
           ))}
         </ul>
