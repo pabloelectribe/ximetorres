@@ -3,8 +3,24 @@ import type { Producto } from "./tipos.ts";
 export const MAXIMO = 10;
 
 const normal = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-/** Cada tienda escribe distinto: yogur, yogurt, yoghurt. */
-const unificar = (s: string) => s.replace(/\byog(h?)(o?)urt?(?=s?\b|es\b)/g, "yogur");
+/** Cómo se dice en la casa y cómo lo escribe cada tienda. Para sumar otra palabra, agregar una línea. */
+const EQUIVALENCIAS: [RegExp, string][] = [
+  [/\byog(h?)(o?)urt?(?=s?\b|es\b)/g, "yogur"],
+  [/\bconfort\b/g, "papel higienico"],
+  [/\btoallas? nova\b|\bnova\b/g, "toalla papel"],
+  [/\bcoca[- ]?cola\b|\bcoca\b/g, "coca cola"],
+  [/\bsin azucar\b/g, "zero"],
+  [/\blava[- ]?lozas?\b/g, "lavaloza"],
+  [/\bkleenex\b/g, "panuelos"],
+  [/\baguacates?\b/g, "palta"],
+];
+const unificar = (s: string) => EQUIVALENCIAS.reduce((t, [de, a]) => t.replace(de, a), s);
+
+/** Lo que se le pregunta a la tienda: "confort" trae todo el papel higiénico, no sólo esa marca. */
+export const consulta = (q: string) => unificar(normal(q));
+
+/** Envases y formas que van antes del producto: "Barra de chocolate", "Bebida Coca Cola". */
+const ANTES = new Set(["pack", "barra", "barras", "tableta", "tabletas", "bebida", "gaseosa"]);
 const palabras = (s: string): string[] => unificar(normal(s)).match(/[a-z]+|\d+/g) ?? [];
 const VACIAS = new Set(["de", "del", "con", "para", "el", "la", "en", "un", "und", "unidades", "y", "x",
   "que", "pack", "caja", "bolsa", "botella", "kg", "g", "gr", "l", "lt", "ml", "cc"]);
@@ -24,8 +40,14 @@ export function ordenar(productos: Producto[], q: string, maximo = MAXIMO): Prod
   const mejor = Math.max(0, ...notas);
   // Si nada calza (un sinónimo, un error de tipeo), se respeta lo que respondió la tienda.
   if (!mejor) return productos.slice(0, maximo);
-  const calzan = productos.filter((_, i) => notas[i] === mejor);
-  const cercania = (p: Producto) => (palabras(p.nombre)[0]?.startsWith(buscadas[0]) ? 0 : 1);
+  const cercania = (p: Producto) => {
+    const principal = palabras(p.nombre).find((x) => !ANTES.has(x) && !VACIAS.has(x));
+    return principal?.startsWith(buscadas[0]) ? 0 : 1;
+  };
+  let calzan = productos.filter((_, i) => notas[i] === mejor);
+  // Si hay varios que SON lo buscado, fuera los que sólo lo mencionan (leche con chocolate).
+  const propios = calzan.filter((p) => cercania(p) === 0);
+  if (propios.length >= 3) calzan = propios;
   return calzan
     .sort((a, b) =>
       Number(!a.disponible) - Number(!b.disponible) || cercania(a) - cercania(b) ||

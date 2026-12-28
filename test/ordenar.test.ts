@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { contenido } from "../lib/formato.ts";
-import { emparejar, ordenar } from "../lib/ordenar.ts";
+import { consulta, emparejar, ordenar } from "../lib/ordenar.ts";
 import type { Producto, SuperId, Unidad } from "../lib/tipos.ts";
 
 const p = (s: SuperId, nombre: string, marca: string, precio: number, cantidad: number, unidad: Unidad = "L"): Producto => ({
@@ -16,7 +16,7 @@ test("saca la publicidad que no calza, ordena y limita", () => {
     p("jumbo", "Detergente Líquido Ariel 3 L", "Ariel", 15000, 3),
     p("jumbo", "Detergente Ariel 1.2 L", "Ariel", 4800, 1.2),
   ], "detergentes ariel");
-  assert.deepEqual(r.map((x) => x.precio), [4800, 15000, 16750]);
+  assert.deepEqual(r.map((x) => x.precio), [4800, 16750, 15000]);
   assert.equal(ordenar(Array.from({ length: 15 }, (_, i) => p("jumbo", `Leche ${i}`, "", 1000 + i, 1)), "leche").length, 10);
 });
 
@@ -37,4 +37,17 @@ test("reconoce yoghurt como yogur, exige la marca y no multiplica el peso del pa
   ], "yogur oikos");
   assert.deepEqual(r.map((x) => x.precio), [1190]);
   assert.equal(contenido("Yoghurt Batido Yoghito Pack 6 Caja 690 gr")?.texto, "690 gr");
+});
+
+test("entiende cómo se dice en la casa", () => {
+  assert.equal(consulta("Confort"), "papel higienico");
+  assert.equal(consulta("coca zero"), "coca cola zero");
+  assert.equal(ordenar([p("jumbo", "Bebida Coca-Cola Sin Azúcar 1.5 L", "Coca-Cola", 1700, 1.5)], "coca zero").length, 1);
+  const r = ordenar([
+    p("jumbo", "Leche Sabor Chocolate 1 L", "Colun", 900, 1),
+    p("jumbo", "Chocolate Trencito 150 g", "Nestlé", 2000, 0.15, "kg"),
+    p("jumbo", "Barra de Chocolate Sahne-Nuss 250 g", "Nestlé", 4000, 0.25, "kg"),
+    p("jumbo", "Chocolate Ambrosoli 100 g", "Ambrosoli", 1800, 0.1, "kg"),
+  ], "chocolate");
+  assert.equal(r.length, 3);
 });
