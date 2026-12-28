@@ -22,8 +22,6 @@ export type Producto = {
   formato: string | null;
   /** Ofertas con condición (tarjeta, lleva N); no están incluidas en `precio`. */
   ofertas: string[];
-  /** Sin despacho a domicilio en la comuna: sólo retiro en tienda. */
-  soloRetiro?: boolean;
   disponible: boolean;
 };
 

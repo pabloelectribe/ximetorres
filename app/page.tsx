@@ -13,7 +13,7 @@ function masBarato(productos: Producto[]) {
   // Sólo se comparan productos con la misma unidad (kg con kg, litro con litro).
   const mejor = new Map<string, Producto>();
   for (const p of productos) {
-    if (!p.precioUnidad || !p.disponible || p.soloRetiro) continue;
+    if (!p.precioUnidad || !p.disponible) continue;
     const m = mejor.get(p.precioUnidad.unidad);
     if (!m || p.precioUnidad.valor < m.precioUnidad!.valor) mejor.set(p.precioUnidad.unidad, p);
   }
@@ -117,7 +117,6 @@ export default function Pagina() {
   return (
     <main>
       <h1>El súper de Xime</h1>
-      <p><small>Lider: precios y stock para despacho a Huechuraba. Jumbo: precios generales de su web.</small></p>
       <form className="buscador" onSubmit={(e) => { e.preventDefault(); if (texto.trim().length > 1) setBusqueda(texto.trim()); }}>
         <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)}
           placeholder="¿Qué necesitas? leche, arroz, detergente…" aria-label="Buscar productos" autoFocus />
@@ -134,7 +133,7 @@ export default function Pagina() {
               return (
                 <div key={s.id}>
                   <h3>{s.nombre}</h3>
-                  {r.estado === "cargando" && <p>Buscando…{s.id === "lider" && " (puede tardar un par de minutos)"}</p>}
+                  {r.estado === "cargando" && <p>Buscando…</p>}
                   {r.estado === "error" && (
                     <p>No pudimos consultar {s.nombre}. <button onClick={() => pedir(busqueda, s.id, new AbortController())}>Reintentar</button></p>
                   )}
@@ -277,7 +276,6 @@ function Productos({ productos, carrito, mejores, cambiar }: {
               <small>{[p.formato, u && `${clp(u.valor)} por ${u.unidad}`].filter(Boolean).join(" · ")}</small>
               {p.ofertas.map((o) => <small key={o}>{o}</small>)}
               {u && mejores.get(u.unidad) === p && <mark>Más barato por {u.unidad}</mark>}
-              {p.soloRetiro && <small>Sólo retiro en tienda, sin despacho</small>}
               {!p.disponible ? <em>Sin stock</em> : enCarrito
                 ? <Cantidad item={enCarrito} cambiar={cambiar} />
                 : <button onClick={() => cambiar(p, 1)}>Agregar</button>}
