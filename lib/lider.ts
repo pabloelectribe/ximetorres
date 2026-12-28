@@ -4,6 +4,8 @@ import { clp, urlLider, type Producto, type Unidad } from "./tipos.ts";
 // Lider bloquea las consultas automáticas, así que los datos vienen de un servicio de terceros
 // (actor moggedhq/lider-chile-scraper en Apify). Se paga por producto: por eso se piden pocos.
 export const POR_BUSQUEDA = 20;
+/** Comuna de despacho: precios y stock se piden para la tienda de Lider que le corresponde. */
+export const COMUNA = "Huechuraba";
 /** 80 búsquedas × ~US$0,06 ≈ el crédito mensual gratuito de Apify (US$5). */
 export const TOPE_MENSUAL = 80;
 const ACTOR = "https://api.apify.com/v2/acts/moggedhq~lider-chile-scraper/run-sync-get-dataset-items";
@@ -48,7 +50,7 @@ export async function buscarLider(q: string, token: string): Promise<Producto[]>
   const r = await fetch(`${ACTOR}?timeout=75&maxTotalChargeUsd=0.1`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ searchTerms: [q], maxItems: POR_BUSQUEDA, maxItemsPerSearch: POR_BUSQUEDA }),
+    body: JSON.stringify({ searchTerms: [q], locations: [COMUNA], maxItems: POR_BUSQUEDA, maxItemsPerSearch: POR_BUSQUEDA }),
     signal: AbortSignal.timeout(80_000),
   });
   if (!r.ok) throw new Error(`Apify respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
