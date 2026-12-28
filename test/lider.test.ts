@@ -2,16 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { leerLider } from "../lib/lider.ts";
 
-test("normaliza precios, oferta, unidad y stock", () => {
-  const [a, b] = leerLider([
-    { us_item_id: "1", name: "Leche Colun 1 L", price: "$1.050", was_price: 1290, url: "https://www.lider.cl/ip/1" },
-    { id: "2", name: "Arroz 1 kg", price: 1500, availability_value: "OUT_OF_STOCK" },
-    { id: "3", name: "Sin precio" },
+test("normaliza precios, ofertas, unidad y stock; omite marketplace", () => {
+  const r = leerLider([
+    { productId: "1", title: "Leche Colun 1 L", price: 1050, regularPrice: 1290, unitPrice: 1050, unitOfMeasure: "l", inStock: true, sellerType: "INTERNAL" },
+    { productId: "2", title: "Arroz 1 kg", price: 1500, inStock: false, multiBuyQuantity: 2, multiBuyPrice: 2500 },
+    { productId: "3", title: "De un tercero", price: 900, sellerType: "EXTERNAL" },
+    { recordType: "NOTE" },
   ]);
-  assert.equal(a.precio, 1050);
+  assert.equal(r.length, 2);
+  const [a, b] = r;
   assert.equal(a.precioNormal, 1290);
   assert.deepEqual(a.precioUnidad, { valor: 1050, unidad: "L" });
   assert.equal(a.disponible, true);
   assert.equal(b.disponible, false);
+  assert.deepEqual(b.ofertas, ["Lleva 2: $1.250 c/u"]);
   assert.ok(b.url.startsWith("https://"));
 });

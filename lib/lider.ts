@@ -1,58 +1,60 @@
 import { precioPorUnidad } from "./formato.ts";
-import { urlLider, type Producto } from "./tipos.ts";
+import { clp, urlLider, type Producto, type Unidad } from "./tipos.ts";
 
 // Lider bloquea las consultas automáticas, así que los datos vienen de un servicio de terceros
-// (actor scraperschile/lider-cl en Apify). Se paga por producto: por eso se piden pocos.
+// (actor moggedhq/lider-chile-scraper en Apify). Se paga por producto: por eso se piden pocos.
 export const POR_BUSQUEDA = 20;
 /** 80 búsquedas × ~US$0,06 ≈ el crédito mensual gratuito de Apify (US$5). */
 export const TOPE_MENSUAL = 80;
-const ACTOR = "https://api.apify.com/v2/acts/scraperschile~lider-cl/run-sync-get-dataset-items";
+const ACTOR = "https://api.apify.com/v2/acts/moggedhq~lider-chile-scraper/run-sync-get-dataset-items";
 
 type Crudo = {
-  id?: string; us_item_id?: string; name?: string; brand?: string; url?: string; thumbnail?: string;
-  price?: number | string; was_price?: number | string; list_price?: number | string; availability_value?: string; availability?: string;
+  recordType?: string; productId?: string; title?: string; brand?: string; url?: string; imageUrl?: string;
+  price?: number | null; regularPrice?: number | null; unitPrice?: number | null; unitOfMeasure?: string | null;
+  inStock?: boolean | null; sellerType?: string | null; multiBuyQuantity?: number | null; multiBuyPrice?: number | null;
 };
 
-// Los precios son pesos sin decimales; si llegan como texto, "$1.290" es 1290.
-const pesos = (v: unknown) => (typeof v === "number" ? Math.round(v) : Number(String(v ?? "").replace(/\D/g, "")));
+const UNIDADES: Record<string, Unidad> = { kg: "kg", l: "L", lt: "L", unit: "un", un: "un" };
 const https = (u?: string) => (u?.startsWith("https://") ? u : null);
 
 export function leerLider(crudos: Crudo[]): Producto[] {
   const vistos = new Map<string, Producto>();
   for (const c of crudos) {
-    const precio = pesos(c.price);
-    const id = c.us_item_id || c.id || c.url;
-    if (!id || !c.name || !(precio > 0)) continue;
-    const normal = Math.max(pesos(c.was_price), pesos(c.list_price));
-    vistos.set(id, {
+    const precio = Math.round(c.price ?? 0);
+    // Sólo lo que vende Lider: el "marketplace" son terceros y no sale en la compra del súper.
+    if (!c.productId || !c.title || !(precio > 0) || c.sellerType === "EXTERNAL") continue;
+    const deducido = precioPorUnidad(c.title, precio);
+    const unidad = UNIDADES[c.unitOfMeasure?.toLowerCase() ?? ""];
+    const { multiBuyQuantity: n, multiBuyPrice: total } = c;
+    vistos.set(c.productId, {
       super: "lider",
-      id,
-      nombre: c.name,
+      id: c.productId,
+      nombre: c.title,
       marca: c.brand ?? "",
-      imagen: https(c.thumbnail),
-      url: https(c.url) ?? urlLider(c.name),
+      imagen: https(c.imageUrl),
+      url: https(c.url) ?? urlLider(c.title),
       precio,
-      precioNormal: normal > precio ? normal : null,
-      ...precioPorUnidad(c.name, precio),
-      ofertas: [],
-      disponible: !/out.?of.?stock|agotado|sin stock/i.test(`${c.availability_value} ${c.availability}`),
+      precioNormal: (c.regularPrice ?? 0) > precio ? Math.round(c.regularPrice!) : null,
+      precioUnidad: unidad && c.unitPrice ? { valor: c.unitPrice, unidad } : deducido.precioUnidad,
+      formato: deducido.formato,
+      ofertas: n && n > 1 && total ? [`Lleva ${n}: ${clp(total / n)} c/u`] : [],
+      disponible: c.inStock !== false,
     });
   }
   return [...vistos.values()];
 }
 
 export async function buscarLider(q: string, token: string): Promise<Producto[]> {
-  const r = await fetch(`${ACTOR}?timeout=60&maxTotalChargeUsd=0.1`, {
+  const r = await fetch(`${ACTOR}?timeout=75&maxTotalChargeUsd=0.1`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ term: q, maxPages: 1, pageSize: POR_BUSQUEDA }),
-    signal: AbortSignal.timeout(75_000),
+    body: JSON.stringify({ searchTerms: [q], maxItems: POR_BUSQUEDA, maxItemsPerSearch: POR_BUSQUEDA }),
+    signal: AbortSignal.timeout(80_000),
   });
   if (!r.ok) throw new Error(`Apify respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
-  const crudos = (await r.json()) as Crudo[];
-  const productos = leerLider(crudos);
-  if (crudos.length && !productos.length) throw new Error(`Formato inesperado de Apify: ${Object.keys(crudos[0]).join(",")}`);
-  return productos;
+  const filas = ((await r.json()) as Crudo[]).filter((c) => c.recordType !== "NOTE");
+  if (filas.length && !filas.some((c) => c.title)) throw new Error(`Formato inesperado de Apify: ${Object.keys(filas[0]).join(",")}`);
+  return leerLider(filas);
 }
 
 export type Ciclo = { id: string; renueva: string | null };
