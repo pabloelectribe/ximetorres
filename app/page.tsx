@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import { comparar, equivalente } from "@/lib/comparar";
 import { precioPorUnidad } from "@/lib/formato";
 import { SUPERS, clave, clp, total, urlLider, type Item, type Lista, type Producto, type SuperId } from "@/lib/tipos";
 
@@ -68,6 +69,20 @@ export default function Pagina() {
     SUPERS.forEach((s) => pedir(busqueda, s.id, control));
     return () => control.abort();
   }, [busqueda]);
+
+  // Anota junto a cada producto elegido su equivalente del otro súper, apenas llegan los resultados.
+  useEffect(() => {
+    if (!items) return;
+    let cambio = false;
+    const nuevos = items.map((i) => {
+      if (i.alternativa || i.busqueda !== busqueda) return i;
+      const alternativa = equivalente(i, [...res.lider.productos, ...res.jumbo.productos]);
+      if (!alternativa) return i;
+      cambio = true;
+      return { ...i, alternativa };
+    });
+    if (cambio) setItems(nuevos);
+  }, [items, res, busqueda]);
 
   const carrito = items ?? [];
   const cambiar = (p: Producto, delta: number) =>
@@ -201,6 +216,7 @@ export default function Pagina() {
                 );
               })}
             </ul>
+            <Comparacion items={carrito} />
             <form className="guardar" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
               <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80}
                 placeholder="Nombre, ej: compra del mes" aria-label="Nombre de la lista" />
@@ -236,6 +252,7 @@ export default function Pagina() {
                     </div>
                   ))}
                 </div>
+                <Comparacion items={l.items} />
                 <button onClick={() => abrir(l)}>Usar como carrito</button>
               </details>
             </li>
@@ -250,6 +267,42 @@ export default function Pagina() {
         </a>
       )}
     </main>
+  );
+}
+
+function Comparacion({ items }: { items: Item[] }) {
+  const { solo, separado, pares, sinPar } = comparar(items);
+  return (
+    <div className="comparacion">
+      <h3>¿Cuánto habría costado en un solo súper?</h3>
+      {pares.length === 0 ? <p>Todavía no hay productos con equivalente en el otro súper.</p> : (
+        <>
+          <dl>
+            {SUPERS.map((s) => (
+              <div key={s.id}>
+                <dt>Todo en {s.nombre}</dt>
+                <dd>{clp(solo[s.id])}</dd>
+                <small>{solo[s.id] >= separado ? `Ahorras ${clp(solo[s.id] - separado)}` : `Gastas ${clp(separado - solo[s.id])} más al separar`}</small>
+              </div>
+            ))}
+            <div>
+              <dt>Como la armaste</dt>
+              <dd>{clp(separado)}</dd>
+              <small>{pares.length} de {items.length} productos comparados</small>
+            </div>
+          </dl>
+          <details>
+            <summary>Con qué se comparó (estimado a igual cantidad)</summary>
+            <ul>
+              {pares.map((p) => (
+                <li key={clave(p.item)}>{p.item.nombre} → {p.otro.nombre}: {clp(p.costo)}</li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
+      {sinPar.length > 0 && <p><small>Sin equivalente, fuera de la comparación: {sinPar.map((i) => i.nombre).join(", ")}.</small></p>}
+    </div>
   );
 }
 

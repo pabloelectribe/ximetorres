@@ -25,7 +25,10 @@ export type Producto = {
   disponible: boolean;
 };
 
-export type Item = Producto & { cantidad: number; busqueda: string };
+/** Lo que costaba lo más parecido en el otro súper al momento de elegir. */
+export type Alternativa = { nombre: string; precio: number; precioUnidad: { valor: number; unidad: Unidad } };
+
+export type Item = Producto & { cantidad: number; busqueda: string; alternativa?: Alternativa };
 export type Lista = { id: string; nombre: string; creada: string; items: Item[] };
 
 /** Dónde buscar a mano en la web de Lider, que no permite consultas automáticas. */

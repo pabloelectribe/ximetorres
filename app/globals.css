@@ -58,3 +58,7 @@ summary { cursor: pointer; padding: .5rem 0; }
   .productos li { gap: 1.25rem; padding: 1rem 1.25rem; }
   .productos img { width: 110px; height: 110px; }
 }
+.comparacion dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin: 0; }
+.comparacion dl > div { background: var(--tarjeta); border-radius: 16px; padding: .85rem; display: grid; }
+.comparacion dd { margin: 0; font-size: 1.5rem; font-weight: 600; }
+.comparacion { margin-bottom: 1rem; }

@@ -14,8 +14,11 @@ export async function GET() {
 }
 
 const urlSegura = (u: unknown) => typeof u === "string" && /^https:\/\//.test(u);
+const esUnidad = (u: Item["precioUnidad"] | undefined) =>
+  Number.isFinite(u?.valor) && u!.valor > 0 && ["kg", "L", "un"].includes(u!.unidad);
 const esItem = (i: Item) =>
-  i && ["lider", "jumbo"].includes(i.super) && typeof i.id === "string" && typeof i.nombre === "string" &&
+  i && (i.alternativa === undefined || (typeof i.alternativa?.nombre === "string" &&
+    Number.isFinite(i.alternativa.precio) && esUnidad(i.alternativa.precioUnidad))) && ["lider", "jumbo"].includes(i.super) && typeof i.id === "string" && typeof i.nombre === "string" &&
   typeof i.busqueda === "string" && urlSegura(i.url) && (i.imagen === null || urlSegura(i.imagen)) &&
   Array.isArray(i.ofertas) && i.ofertas.every((o) => typeof o === "string") &&
   (i.precioUnidad === null || (Number.isFinite(i.precioUnidad?.valor) && ["kg", "L", "un"].includes(i.precioUnidad.unidad))) &&
