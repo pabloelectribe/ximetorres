@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { comparar, equivalente } from "@/lib/comparar";
+import { BASE, traducir, type Palabra } from "@/lib/diccionario";
 import { precioPorUnidad } from "@/lib/formato";
 import { calza, emparejar } from "@/lib/ordenar";
 import { SUPERS, clave, clp, total, urlLider, type Item, type Lista, type Producto, type SuperId } from "@/lib/tipos";
@@ -31,6 +32,7 @@ export default function Pagina() {
   const [nombre, setNombre] = useState("");
   const [aviso, setAviso] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [propias, setPropias] = useState<Palabra[]>([]);
   const [cupo, setCupo] = useState<{ quedan: number; tope: number; renueva: string | null } | null>(null);
 
   useEffect(() => {
@@ -40,6 +42,7 @@ export default function Pagina() {
       setItems([]);
     }
     cargarListas();
+    fetch("/api/diccionario").then((r) => r.json()).then((r) => r.palabras && setPropias(r.palabras)).catch(() => {});
   }, []);
   useEffect(() => {
     if (items) localStorage.setItem(GUARDADO, JSON.stringify(items));
@@ -156,7 +159,7 @@ export default function Pagina() {
           <p>El súper de Xime: Lider y Jumbo, lado a lado</p>
         </div>
       </header>
-      <form className="buscador" onSubmit={(e) => { e.preventDefault(); if (texto.trim().length > 1) setBusqueda(texto.trim()); }}>
+      <form className="buscador" onSubmit={(e) => { e.preventDefault(); if (texto.trim().length > 1) setBusqueda(traducir(texto, propias)); }}>
         <span aria-hidden="true">🔎</span>
         <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)}
           placeholder="¿Qué necesitas? leche, arroz, detergente…" aria-label="Buscar productos" autoFocus />
@@ -309,6 +312,8 @@ export default function Pagina() {
           ))}
         </ul>
       </section>
+      <Diccionario propias={propias} cambiar={setPropias} />
+
       {cupo && (
         <p className="cupo">
           <small>
@@ -327,6 +332,59 @@ export default function Pagina() {
         </a>
       )}
     </main>
+  );
+}
+
+function Diccionario({ propias, cambiar }: { propias: Palabra[]; cambiar: (p: Palabra[]) => void }) {
+  const [de, setDe] = useState("");
+  const [a, setA] = useState("");
+  const [error, setError] = useState("");
+
+  async function pedir(url: string, init: RequestInit) {
+    const r = await fetch(url, init).then((r) => r.json()).catch(() => ({ error: "Sin conexión." }));
+    setError(r.error ?? "");
+    return r;
+  }
+  async function agregar(e: FormEvent) {
+    e.preventDefault();
+    const r = await pedir("/api/diccionario", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ de, a }) });
+    if (r.error) return;
+    cambiar([...propias.filter((p) => p.de !== r.palabra.de), r.palabra]);
+    setDe("");
+    setA("");
+  }
+  async function quitar(p: Palabra) {
+    const r = await pedir(`/api/diccionario?de=${encodeURIComponent(p.de)}`, { method: "DELETE" });
+    if (!r.error) cambiar(propias.filter((x) => x.de !== p.de));
+  }
+
+  return (
+    <section>
+      <h2>Diccionario de la casa</h2>
+      <p><small>Si una palabra no encuentra lo que quieres, enséñale cómo buscarla.</small></p>
+      <form className="guardar" onSubmit={agregar}>
+        <input value={de} onChange={(e) => setDe(e.target.value)} maxLength={40} required
+          placeholder="Cuando escriba… ej: tallarines" aria-label="Cuando escriba" />
+        <input value={a} onChange={(e) => setA(e.target.value)} maxLength={40} required
+          placeholder="busca… ej: spaghetti" aria-label="Busca" />
+        <button>Agregar palabra</button>
+      </form>
+      <p role="status">{error}</p>
+      <ul className="palabras">
+        {propias.map((p) => (
+          <li key={p.de}>
+            <span>{p.de} → <strong>{p.a}</strong></span>
+            <button className="secundario" onClick={() => quitar(p)} aria-label={`Quitar ${p.de}`}>×</button>
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary>Palabras que ya entiende</summary>
+        <ul className="palabras">
+          {BASE.map((p) => <li key={p.de}><span>{p.de} → <strong>{p.a}</strong></span></li>)}
+        </ul>
+      </details>
+    </section>
   );
 }
 

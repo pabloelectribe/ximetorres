@@ -97,3 +97,6 @@ button.secundario { background: var(--fondo); color: var(--tinta); }
 @keyframes brinco { 50% { transform: translateY(-8px) rotate(-6deg); } }
 @media (prefers-reduced-motion: reduce) { .espera img { animation: none; } }
 .cupo { text-align: center; margin-top: 2.5rem; }
+.palabras { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.palabras li { display: flex; align-items: center; gap: .5rem; background: var(--tarjeta); border-radius: 99px; padding: .35rem .9rem; }
+.palabras button { padding: 0 .6rem; border-radius: 99px; }

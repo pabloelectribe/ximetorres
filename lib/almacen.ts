@@ -1,6 +1,7 @@
 import { copy, del, get, list, put } from "@vercel/blob";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import type { Palabra } from "./diccionario.ts";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import type { Lista, Producto } from "./tipos.ts";
 
 // Cada versión es un JSON inmutable en Vercel Blob (almacén privado).
@@ -101,6 +102,38 @@ export async function guardarBusqueda(q: string, productos: Producto[]) {
 export async function busquedasUsadas(ciclo: string): Promise<number> {
   if (enVercel) return (await list({ prefix: `usos-lider/${ciclo}/` })).blobs.length;
   return (await readdir(`${LOCAL}/usos-lider/${ciclo}`).catch(() => [])).length;
+}
+
+// Un archivo por palabra: así dos personas pueden agregar a la vez sin pisarse.
+const rutaPalabra = (de: string) => `diccionario/${createHash("sha1").update(de).digest("hex")}.json`;
+
+export async function palabrasGuardadas(): Promise<Palabra[]> {
+  let todas: (Palabra | null)[];
+  if (enVercel) {
+    const { blobs } = await list({ prefix: "diccionario/" });
+    todas = await Promise.all(blobs.map(async (b) => {
+      const r = await get(b.pathname, { access: "private" });
+      return r?.statusCode === 200 ? ((await new Response(r.stream).json()) as Palabra) : null;
+    }));
+  } else {
+    const archivos = await readdir(`${LOCAL}/diccionario`).catch(() => [] as string[]);
+    todas = await Promise.all(archivos.map(async (a) => JSON.parse(await readFile(`${LOCAL}/diccionario/${a}`, "utf8"))));
+  }
+  return todas.filter((p) => p !== null).sort((a, b) => a.de.localeCompare(b.de));
+}
+
+export async function agregarPalabra(p: Palabra) {
+  const cuerpo = JSON.stringify(p);
+  if (enVercel) await put(rutaPalabra(p.de), cuerpo, { access: "private", contentType: "application/json", allowOverwrite: true });
+  else {
+    await mkdir(`${LOCAL}/diccionario`, { recursive: true });
+    await writeFile(`${LOCAL}/${rutaPalabra(p.de)}`, cuerpo);
+  }
+}
+
+export async function quitarPalabra(de: string) {
+  if (enVercel) await del(rutaPalabra(de));
+  else await rm(`${LOCAL}/${rutaPalabra(de)}`, { force: true });
 }
 
 /** Anota una búsqueda pagada en Lider; devuelve false si ya se llegó al tope del ciclo. */

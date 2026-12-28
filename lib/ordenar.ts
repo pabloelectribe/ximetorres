@@ -1,23 +1,11 @@
+import { normal, unificar } from "./diccionario.ts";
 import type { Producto } from "./tipos.ts";
 
 export const MAXIMO = 10;
 
-const normal = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-/** Cómo se dice en la casa y cómo lo escribe cada tienda. Para sumar otra palabra, agregar una línea. */
-const EQUIVALENCIAS: [RegExp, string][] = [
-  [/\byog(h?)(o?)urt?(?=s?\b|es\b)/g, "yogur"],
-  [/\bconfort\b/g, "papel higienico"],
-  [/\btoallas? nova\b|\bnova\b/g, "toalla papel"],
-  [/\bcoca[- ]?cola\b|\bcoca\b/g, "coca cola"],
-  [/\bsin azucar\b/g, "zero"],
-  [/\blava[- ]?lozas?\b/g, "lavaloza"],
-  [/\bkleenex\b/g, "panuelos"],
-  [/\baguacates?\b/g, "palta"],
-];
-const unificar = (s: string) => EQUIVALENCIAS.reduce((t, [de, a]) => t.replace(de, a), s);
-
 /** Lo que se le pregunta a la tienda: "confort" trae todo el papel higiénico, no sólo esa marca. */
 export const consulta = (q: string) => unificar(normal(q));
+const palabras = (s: string): string[] => consulta(s).match(/[a-z]+|\d+/g) ?? [];
 
 /** Envases y formas que van antes del producto: "Barra de chocolate", "Bebida Coca Cola". */
 const ANTES = new Set(["pack", "barra", "barras", "tableta", "tabletas", "bebida", "gaseosa"]);
