@@ -318,9 +318,15 @@ function Esperando({ lento }: { lento: boolean }) {
     return () => clearInterval(t);
   }, []);
   return (
-    <p>
-      Buscando…{lento && ` ${segundos} s. Lider puede tardar hasta un par de minutos la primera vez; mientras, puedes ir viendo Jumbo.`}
-    </p>
+    lento ? (
+      <p className="espera">
+        <img src="/logo.svg" alt="" width={56} height={56} />
+        <span>
+          <strong>Paciencia… dame unos segundos, estoy buscando 🛒</strong>
+          <small>{segundos} s · la primera vez puede tardar un par de minutos; mientras, mira Jumbo.</small>
+        </span>
+      </p>
+    ) : <p>Buscando…</p>
   );
 }
 

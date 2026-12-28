@@ -90,3 +90,9 @@ button.secundario { background: var(--fondo); color: var(--tinta); }
 .comparacion dl > div { background: var(--tarjeta); border-radius: 16px; padding: .85rem; display: grid; }
 .comparacion dd { margin: 0; font-size: 1.5rem; font-weight: 600; }
 .comparacion { margin-bottom: 1rem; }
+.espera { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; background: var(--tarjeta); border-radius: 16px; padding: 1.25rem; text-align: center; }
+.espera span { display: grid; flex: 1 1 14rem; }
+.espera strong { font-size: 1.15rem; }
+.espera img { animation: brinco 1s ease-in-out infinite; }
+@keyframes brinco { 50% { transform: translateY(-8px) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .espera img { animation: none; } }
