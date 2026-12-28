@@ -9,7 +9,6 @@ const palabras = (s: string): string[] => consulta(s).match(/[a-z]+|\d+/g) ?? []
 
 /** Envases y formas que van antes del producto: "Barra de chocolate", "Bebida Coca Cola". */
 const ANTES = new Set(["pack", "barra", "barras", "tableta", "tabletas", "bebida", "gaseosa"]);
-const palabras = (s: string): string[] => unificar(normal(s)).match(/[a-z]+|\d+/g) ?? [];
 const VACIAS = new Set(["de", "del", "con", "para", "el", "la", "en", "un", "und", "unidades", "y", "x",
   "que", "pack", "caja", "bolsa", "botella", "kg", "g", "gr", "l", "lt", "ml", "cc"]);
 /** Palabras que distinguen variantes: si una la tiene y la otra no, no es el mismo producto. */
