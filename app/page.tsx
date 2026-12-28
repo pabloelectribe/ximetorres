@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { comparar, equivalente } from "@/lib/comparar";
 import { BASE, traducir, type Palabra } from "@/lib/diccionario";
 import { precioPorUnidad } from "@/lib/formato";
-import { calza, emparejar } from "@/lib/ordenar";
+import { calza, destacados, emparejar } from "@/lib/ordenar";
 import { SUPERS, clave, clp, total, urlLider, type Item, type Lista, type Producto, type SuperId } from "@/lib/tipos";
 
 type Resultado = { estado: "cargando" | "listo" | "error" | "sin-configurar" | "tope"; productos: Producto[]; renueva?: string | null };
@@ -11,6 +11,8 @@ const CARGANDO: Resultado = { estado: "cargando", productos: [] };
 const GUARDADO = "carrito-v1";
 
 const normal = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+type Estrellas = ReturnType<typeof destacados>;
 
 function masBarato(productos: Producto[]) {
   // Sólo se comparan productos con la misma unidad (kg con kg, litro con litro).
@@ -145,7 +147,9 @@ export default function Pagina() {
         .map((i) => [i.id, i] as const),
     ).values(),
   ];
-  const mejores = masBarato([...lider.productos, ...antes, ...jumbo.productos].filter((p) => calza(p, busqueda)));
+  const todos = [...lider.productos, ...antes, ...jumbo.productos];
+  const exactos = todos.filter((p) => calza(p, busqueda));
+  const estrellas = destacados(exactos.length ? exactos : todos);
   const pares = emparejar([...lider.productos], jumbo.productos);
   const emparejados = new Set(pares.flatMap((c) => [c.lider, c.jumbo]));
   const terminos = [...new Set(carrito.map((i) => i.busqueda))];
@@ -170,6 +174,10 @@ export default function Pagina() {
       {busqueda && (
         <section>
           <h2>Resultados para “{busqueda}”</h2>
+          <p className="leyenda">
+            <span className="envase">★ Envase más barato</span>
+            <span className="medida">★ Más barato por kilo o litro</span>
+          </p>
           <div className="columnas">
             {SUPERS.map((s) => <h3 key={s.id} className="marca"><Logo id={s.id} /></h3>)}
           </div>
@@ -182,8 +190,8 @@ export default function Pagina() {
                   {([c.lider, c.jumbo] as const).map((p) => {
                     const dif = (p === c.lider ? c.jumbo : c.lider).precio - p.precio;
                     return (
-                      <Productos key={p.super} productos={[p]} carrito={carrito} cambiar={cambiar}
-                        sello={dif > 0 ? `Más barato: ahorras ${clp(dif)}` : dif === 0 ? "Mismo precio" : undefined} />
+                      <Productos key={p.super} productos={[p]} carrito={carrito} cambiar={cambiar} estrellas={estrellas}
+                        nota={dif > 0 ? `${clp(dif)} más barato que en ${p === c.lider ? "Jumbo" : "Lider"}` : dif === 0 ? "Mismo precio en los dos" : undefined} />
                     );
                   })}
                 </div>
@@ -208,9 +216,9 @@ export default function Pagina() {
                   {r.estado === "listo" && !r.productos.length && <p>Sin resultados.</p>}
                   {r.estado === "listo" && r.productos.length > 0 && !r.productos.some((p) => calza(p, busqueda)) &&
                     <p><small>No hay nada exactamente como “{busqueda}” en {s.nombre}; esto es lo más cercano.</small></p>}
-                  <Productos productos={r.productos.filter((p) => !emparejados.has(p))} carrito={carrito} mejores={mejores} cambiar={cambiar} />
+                  <Productos productos={r.productos.filter((p) => !emparejados.has(p))} carrito={carrito} estrellas={estrellas} cambiar={cambiar} />
                   {s.id === "lider" && antes.length > 0 && <p><small>Anotados antes, con el precio de ese día:</small></p>}
-                  {s.id === "lider" && <Productos productos={antes} carrito={carrito} mejores={mejores} cambiar={cambiar} />}
+                  {s.id === "lider" && <Productos productos={antes} carrito={carrito} estrellas={estrellas} cambiar={cambiar} />}
                   {s.id === "lider" && r.estado !== "cargando" && (
                     <details open={r.estado !== "listo"}>
                       <summary>¿No está? Anótalo a mano</summary>
@@ -460,19 +468,20 @@ function Cantidad({ item, cambiar }: { item: Item; cambiar: Cambiar }) {
 
 type Cambiar = (p: Producto, d: number) => void;
 
-function Productos({ productos, carrito, mejores, cambiar, sello }: {
-  productos: Producto[]; carrito: Item[]; mejores?: Map<string, Producto>; cambiar: Cambiar; sello?: string;
+function Productos({ productos, carrito, estrellas, cambiar, nota }: {
+  productos: Producto[]; carrito: Item[]; estrellas: Estrellas; cambiar: Cambiar; nota?: string;
 }) {
   return (
     <ul className="productos">
       {productos.map((p) => {
         const enCarrito = carrito.find((i) => clave(i) === clave(p));
         const u = p.precioUnidad;
-        const gana = sello?.startsWith("Más barato") ? sello
-          : !sello && u && mejores?.get(u.unidad) === p ? `El más barato por ${u.unidad}` : null;
+        const envase = estrellas.envase === p;
+        const medida = estrellas.medida === p;
         return (
-          <li key={p.id} className={gana ? "gana" : undefined}>
-            {gana && <p className="sello">★ {gana}</p>}
+          <li key={p.id} className={envase ? "gana envase" : medida ? "gana medida" : undefined}>
+            {envase && <p className="sello envase">★ Envase más barato: {clp(p.precio)}</p>}
+            {medida && u && <p className="sello medida">★ Más barato por {u.unidad}: {clp(u.valor)}</p>}
             {p.imagen && <img src={p.imagen} alt="" width={80} height={80} loading="lazy" />}
             <div>
               {p.marca && <small>{p.marca}</small>}
@@ -480,7 +489,7 @@ function Productos({ productos, carrito, mejores, cambiar, sello }: {
               <div><strong className="precio">{clp(p.precio)}</strong> {p.precioNormal && <s>{clp(p.precioNormal)}</s>}</div>
               <small>{[p.formato, u && `${clp(u.valor)} por ${u.unidad}`].filter(Boolean).join(" · ")}</small>
               {p.ofertas.map((o) => <small key={o}>{o}</small>)}
-              {sello === "Mismo precio" && <mark>Mismo precio</mark>}
+              {nota && <small className="nota">{nota}</small>}
               {!p.disponible ? <em>Sin stock</em> : enCarrito
                 ? <Cantidad item={enCarrito} cambiar={cambiar} />
                 : <button onClick={() => cambiar(p, 1)}>Agregar</button>}

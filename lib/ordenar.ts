@@ -85,3 +85,19 @@ export function emparejar(lider: Producto[], jumbo: Producto[]) {
     return true;
   });
 }
+
+/**
+ * Las dos únicas estrellas de una búsqueda: el envase que menos cuesta y el que sale más barato
+ * por kilo, litro o unidad (en la medida más repetida, para no mezclar kilos con litros).
+ */
+export function destacados(productos: Producto[]) {
+  const hay = productos.filter((p) => p.disponible);
+  const [envase] = [...hay].sort((a, b) => a.precio - b.precio);
+  const cuenta = new Map<string, number>();
+  for (const p of hay) if (p.precioUnidad) cuenta.set(p.precioUnidad.unidad, (cuenta.get(p.precioUnidad.unidad) ?? 0) + 1);
+  const [unidad] = [...cuenta].sort((a, b) => b[1] - a[1])[0] ?? [];
+  const [medida] = hay
+    .filter((p) => p.precioUnidad?.unidad === unidad)
+    .sort((a, b) => a.precioUnidad!.valor - b.precioUnidad!.valor);
+  return { envase, medida };
+}

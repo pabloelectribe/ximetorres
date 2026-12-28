@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { contenido } from "../lib/formato.ts";
-import { consulta, emparejar, ordenar } from "../lib/ordenar.ts";
+import { consulta, destacados, emparejar, ordenar } from "../lib/ordenar.ts";
 import type { Producto, SuperId, Unidad } from "../lib/tipos.ts";
 
 const p = (s: SuperId, nombre: string, marca: string, precio: number, cantidad: number, unidad: Unidad = "L"): Producto => ({
@@ -50,4 +50,12 @@ test("entiende cómo se dice en la casa", () => {
     p("jumbo", "Chocolate Ambrosoli 100 g", "Ambrosoli", 1800, 0.1, "kg"),
   ], "chocolate");
   assert.equal(r.length, 3);
+});
+
+test("sólo dos estrellas: envase más barato y mejor precio por kilo", () => {
+  const chico = p("lider", "Yogur 110 g", "", 390, 0.11, "kg");
+  const grande = p("jumbo", "Yogur 1 kg", "", 3000, 1, "kg");
+  const r = destacados([p("jumbo", "Yogur 150 g", "", 800, 0.15, "kg"), grande, chico]);
+  assert.equal(r.envase, chico);
+  assert.equal(r.medida, grande);
 });
