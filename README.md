@@ -21,6 +21,7 @@ Todas del 28-12-2026. El código entre paréntesis es el último commit de cada 
 | **0.3** Extractor de supermercado (`242ee7e`) | Productos propios de Lider con stock, ofertas y precio por unidad. Se probó filtrar por comuna y se volvió al buscador simple. |
 | **0.4** Diseño (`2a5a727`) | Estilo tipo marketplace, logos de cada súper, logo propio, buscador grande y comparación contra comprar todo en un solo súper. |
 | **0.5** Ajustes de uso (`f1c2855`) | Borrar listas, fotos livianas, filtro y máximo de resultados, productos coincidentes lado a lado, "más barato" destacado y mensaje de espera. |
+| **0.6** Búsqueda en casa (`1479676`) | Entiende "confort", "coca zero" y "yogur" como los escribe cada tienda, muestra primero lo que de verdad es lo buscado y cuántas búsquedas de Lider quedan. |
 
 ## Desarrollo
 
