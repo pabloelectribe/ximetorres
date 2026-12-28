@@ -13,7 +13,7 @@ const ACTOR = "https://api.apify.com/v2/acts/moggedhq~lider-chile-scraper/run-sy
 type Crudo = {
   recordType?: string; productId?: string; title?: string; brand?: string; url?: string; imageUrl?: string;
   price?: number | null; regularPrice?: number | null; unitPrice?: number | null; unitOfMeasure?: string | null;
-  inStock?: boolean | null; sellerType?: string | null; multiBuyQuantity?: number | null; multiBuyPrice?: number | null;
+  inStock?: boolean | null; fulfillment?: { method?: string }[] | null; sellerType?: string | null; multiBuyQuantity?: number | null; multiBuyPrice?: number | null;
 };
 
 const UNIDADES: Record<string, Unidad> = { kg: "kg", l: "L", lt: "L", unit: "un", un: "un" };
@@ -41,17 +41,19 @@ export function leerLider(crudos: Crudo[]): Producto[] {
       formato: deducido.formato,
       ofertas: n && n > 1 && total ? [`Lleva ${n}: ${clp(total / n)} c/u`] : [],
       disponible: c.inStock !== false,
+      soloRetiro: !!c.fulfillment?.length && !c.fulfillment.some((f) => f.method === "DELIVERY"),
     });
   }
-  return [...vistos.values()];
+  // Primero lo que se puede pedir a domicilio.
+  return [...vistos.values()].sort((a, b) => Number(a.soloRetiro) - Number(b.soloRetiro));
 }
 
 export async function buscarLider(q: string, token: string): Promise<Producto[]> {
-  const r = await fetch(`${ACTOR}?timeout=75&maxTotalChargeUsd=0.1`, {
+  const r = await fetch(`${ACTOR}?timeout=160&maxTotalChargeUsd=0.1`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ searchTerms: [q], locations: [COMUNA], maxItems: POR_BUSQUEDA, maxItemsPerSearch: POR_BUSQUEDA }),
-    signal: AbortSignal.timeout(80_000),
+    signal: AbortSignal.timeout(170_000),
   });
   if (!r.ok) throw new Error(`Apify respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const filas = ((await r.json()) as Crudo[]).filter((c) => c.recordType !== "NOTE");

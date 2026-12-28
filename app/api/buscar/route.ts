@@ -2,7 +2,7 @@ import { reservarBusqueda } from "@/lib/almacen";
 import { buscarJumbo } from "@/lib/jumbo";
 import { buscarLider, cicloApify, TOPE_MENSUAL } from "@/lib/lider";
 
-export const maxDuration = 90;
+export const maxDuration = 200;
 
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
