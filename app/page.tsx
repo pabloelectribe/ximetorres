@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { precioPorUnidad } from "@/lib/formato";
 import { SUPERS, clave, clp, total, urlLider, type Item, type Lista, type Producto, type SuperId } from "@/lib/tipos";
 
-type Resultado = { estado: "cargando" | "listo" | "error" | "sin-configurar" | "tope"; productos: Producto[] };
+type Resultado = { estado: "cargando" | "listo" | "error" | "sin-configurar" | "tope"; productos: Producto[]; renueva?: string | null };
 const CARGANDO: Resultado = { estado: "cargando", productos: [] };
 const GUARDADO = "carrito-v1";
 
@@ -54,7 +54,7 @@ export default function Pagina() {
     try {
       const r = await fetch(`/api/buscar?super=${id}&q=${encodeURIComponent(q.toLowerCase())}`, { signal: control.signal });
       if (r.status === 503) return poner({ estado: "sin-configurar", productos: [] });
-      if (r.status === 429) return poner({ estado: "tope", productos: [] });
+      if (r.status === 429) return poner({ estado: "tope", productos: [], renueva: (await r.json()).renueva });
       if (!r.ok) throw new Error();
       poner({ estado: "listo", productos: (await r.json()).productos });
     } catch {
@@ -137,7 +137,11 @@ export default function Pagina() {
                   {r.estado === "error" && (
                     <p>No pudimos consultar {s.nombre}. <button onClick={() => pedir(busqueda, s.id, new AbortController())}>Reintentar</button></p>
                   )}
-                  {r.estado === "tope" && <p>Se usaron las 80 búsquedas automáticas en Lider de este mes. Anota el producto a mano.</p>}
+                  {r.estado === "tope" && <p>
+                      Se usaron las 80 búsquedas automáticas en Lider de este ciclo.
+                      {r.renueva && ` Vuelven el ${new Date(r.renueva).toLocaleDateString("es-CL", { day: "numeric", month: "long" })}.`}
+                      {" "}Anota el producto a mano.
+                    </p>}
                   {r.estado === "listo" && !r.productos.length && <p>Sin resultados.</p>}
                   <Productos productos={r.productos} carrito={carrito} mejores={mejores} cambiar={cambiar} />
                   {s.id === "lider" && antes.length > 0 && <p><small>Anotados antes, con el precio de ese día:</small></p>}

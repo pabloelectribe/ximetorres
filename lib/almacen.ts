@@ -42,17 +42,16 @@ export async function ultimas(max = 30): Promise<Lista[]> {
   return listas.filter((l) => l !== null);
 }
 
-/** Anota una búsqueda pagada en Lider; devuelve false si ya se llegó al tope del mes (UTC). */
-export async function reservarBusqueda(tope: number, ahora = new Date()): Promise<boolean> {
-  const mes = ahora.toISOString().slice(0, 7);
-  const marca = `${ahora.getTime()}-${randomUUID()}`;
+/** Anota una búsqueda pagada en Lider; devuelve false si ya se llegó al tope del ciclo. */
+export async function reservarBusqueda(tope: number, ciclo: string): Promise<boolean> {
+  const marca = `${Date.now()}-${randomUUID()}`;
   if (enVercel) {
-    const prefijo = `usos-lider/${mes}/`;
+    const prefijo = `usos-lider/${ciclo}/`;
     // El tope es menor que una página de resultados (1.000), no hace falta paginar.
     if ((await list({ prefix: prefijo })).blobs.length >= tope) return false;
     await put(prefijo + marca, "1", { access: "private" });
   } else {
-    const carpeta = `${LOCAL}/usos-lider/${mes}`;
+    const carpeta = `${LOCAL}/usos-lider/${ciclo}`;
     await mkdir(carpeta, { recursive: true });
     if ((await readdir(carpeta)).length >= tope) return false;
     await writeFile(`${carpeta}/${marca}`, "1");
