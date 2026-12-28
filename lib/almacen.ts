@@ -1,6 +1,6 @@
-import { get, list, put } from "@vercel/blob";
+import { copy, del, get, list, put } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import type { Lista } from "./tipos.ts";
 
 // Cada versión es un JSON inmutable en Vercel Blob (almacén privado).
@@ -40,6 +40,30 @@ export async function ultimas(max = 30): Promise<Lista[]> {
     }),
   );
   return listas.filter((l) => l !== null);
+}
+
+/** Saca la lista del historial. Queda apartada en borradas/, por si hay que recuperarla. */
+export async function borrar(id: string): Promise<boolean> {
+  const sufijo = `_${id}.json`;
+  if (!enVercel) {
+    const archivo = (await readdir(LOCAL).catch(() => [] as string[])).find((a) => a.endsWith(sufijo));
+    if (!archivo) return false;
+    await mkdir(`${LOCAL}/borradas`, { recursive: true });
+    await rename(`${LOCAL}/${archivo}`, `${LOCAL}/borradas/${archivo}`);
+    return true;
+  }
+  let cursor: string | undefined;
+  do {
+    const r = await list({ prefix: PREFIJO, cursor });
+    const blob = r.blobs.find((b) => b.pathname.endsWith(sufijo));
+    if (blob) {
+      await copy(blob.pathname, `borradas/${blob.pathname.slice(PREFIJO.length)}`, { access: "private" });
+      await del(blob.pathname);
+      return true;
+    }
+    cursor = r.hasMore ? r.cursor : undefined;
+  } while (cursor);
+  return false;
 }
 
 /** Anota una búsqueda pagada en Lider; devuelve false si ya se llegó al tope del ciclo. */

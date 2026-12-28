@@ -109,6 +109,14 @@ export default function Pagina() {
     setAviso(`Guardada: ${r.lista.nombre}`);
   }
 
+  async function borrar(l: Lista) {
+    if (!confirm(`¿Borrar la lista “${l.nombre}”?`)) return;
+    const r = await fetch(`/api/listas?id=${l.id}`, { method: "DELETE" }).then((r) => r.json()).catch(() => ({ error: "Sin conexión." }));
+    if (r.error) return setAviso(r.error);
+    setListas((xs) => xs.filter((x) => x.id !== l.id));
+    setAviso(`Borrada: ${l.nombre}`);
+  }
+
   function abrir(l: Lista) {
     if (carrito.length && !confirm("Esto reemplaza los carritos actuales. ¿Abrir la lista guardada?")) return;
     setItems(l.items);
@@ -237,7 +245,7 @@ export default function Pagina() {
       <section>
         <h2>Listas guardadas</h2>
         {!listas.length && <p>Aún no hay listas guardadas.</p>}
-        <ul>
+        <ul className="listas">
           {listas.map((l) => (
             <li key={l.id}>
               <details>
@@ -260,7 +268,10 @@ export default function Pagina() {
                   ))}
                 </div>
                 <Comparacion items={l.items} />
-                <button onClick={() => abrir(l)}>Usar como carrito</button>
+                <div className="acciones">
+                  <button onClick={() => abrir(l)}>Usar como carrito</button>
+                  <button className="secundario" onClick={() => borrar(l)}>Borrar lista</button>
+                </div>
               </details>
             </li>
           ))}

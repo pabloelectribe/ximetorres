@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { guardar, ultimas } from "@/lib/almacen";
+import { borrar, guardar, ultimas } from "@/lib/almacen";
 import type { Item, Lista } from "@/lib/tipos";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +10,18 @@ export async function GET() {
   } catch (e) {
     console.error("listas GET", e);
     return Response.json({ error: "No se pudieron leer las listas guardadas." }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  if (!/^[0-9a-f-]{36}$/.test(id)) return Response.json({ error: "Lista inválida." }, { status: 400 });
+  try {
+    if (!(await borrar(id))) return Response.json({ error: "Esa lista ya no existe." }, { status: 404 });
+    return Response.json({ borrada: id });
+  } catch (e) {
+    console.error("listas DELETE", e);
+    return Response.json({ error: "No se pudo borrar la lista." }, { status: 500 });
   }
 }
 
