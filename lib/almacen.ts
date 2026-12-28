@@ -98,6 +98,11 @@ export async function guardarBusqueda(q: string, productos: Producto[]) {
   }
 }
 
+export async function busquedasUsadas(ciclo: string): Promise<number> {
+  if (enVercel) return (await list({ prefix: `usos-lider/${ciclo}/` })).blobs.length;
+  return (await readdir(`${LOCAL}/usos-lider/${ciclo}`).catch(() => [])).length;
+}
+
 /** Anota una búsqueda pagada en Lider; devuelve false si ya se llegó al tope del ciclo. */
 export async function reservarBusqueda(tope: number, ciclo: string): Promise<boolean> {
   const marca = `${Date.now()}-${randomUUID()}`;

@@ -96,3 +96,4 @@ button.secundario { background: var(--fondo); color: var(--tinta); }
 .espera img { animation: brinco 1s ease-in-out infinite; }
 @keyframes brinco { 50% { transform: translateY(-8px) rotate(-6deg); } }
 @media (prefers-reduced-motion: reduce) { .espera img { animation: none; } }
+.cupo { text-align: center; margin-top: 2.5rem; }

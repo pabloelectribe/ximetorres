@@ -31,6 +31,7 @@ export default function Pagina() {
   const [nombre, setNombre] = useState("");
   const [aviso, setAviso] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [cupo, setCupo] = useState<{ quedan: number; tope: number; renueva: string | null } | null>(null);
 
   useEffect(() => {
     try {
@@ -84,6 +85,12 @@ export default function Pagina() {
     });
     if (cambio) setItems(nuevos);
   }, [items, res, busqueda]);
+
+  // Se vuelve a pedir cuando Lider termina de responder, porque esa búsqueda pudo gastar una.
+  useEffect(() => {
+    if (res.lider.estado === "cargando" && busqueda) return;
+    fetch("/api/cupo").then((r) => (r.ok ? r.json() : null)).then(setCupo).catch(() => {});
+  }, [res.lider.estado, busqueda]);
 
   const carrito = items ?? [];
   const cambiar = (p: Producto, delta: number) =>
@@ -302,6 +309,16 @@ export default function Pagina() {
           ))}
         </ul>
       </section>
+      {cupo && (
+        <p className="cupo">
+          <small>
+            Quedan {cupo.quedan} de {cupo.tope} búsquedas nuevas en Lider
+            {cupo.renueva && `; se renuevan el ${new Date(cupo.renueva).toLocaleDateString("es-CL", { day: "numeric", month: "long" })}`}.
+            Repetir una del mismo día no gasta.
+          </small>
+        </p>
+      )}
+
       {carrito.length > 0 && (
         <a className="total" href="#carritos" aria-label="Ver carritos">
           {SUPERS.map((s) => (
