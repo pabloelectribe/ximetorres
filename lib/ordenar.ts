@@ -3,7 +3,9 @@ import type { Producto } from "./tipos.ts";
 export const MAXIMO = 10;
 
 const normal = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const palabras = (s: string): string[] => normal(s).match(/[a-z]+|\d+/g) ?? [];
+/** Cada tienda escribe distinto: yogur, yogurt, yoghurt. */
+const unificar = (s: string) => s.replace(/\byog(h?)(o?)urt?(?=s?\b|es\b)/g, "yogur");
+const palabras = (s: string): string[] => unificar(normal(s)).match(/[a-z]+|\d+/g) ?? [];
 const VACIAS = new Set(["de", "del", "con", "para", "el", "la", "en", "un", "und", "unidades", "y", "x",
   "que", "pack", "caja", "bolsa", "botella", "kg", "g", "gr", "l", "lt", "ml", "cc"]);
 /** Palabras que distinguen variantes: si una la tiene y la otra no, no es el mismo producto. */
@@ -15,14 +17,14 @@ const VARIANTES = ["entera", "descremada", "semidescremada", "sin", "light", "ze
  * empieza con la palabra buscada y luego por precio por kilo, litro o unidad.
  */
 export function ordenar(productos: Producto[], q: string, maximo = MAXIMO): Producto[] {
-  const buscadas = palabras(q).filter((p) => !VACIAS.has(p)).map((p) => (p.length > 3 ? p.replace(/(es|s)$/, "") : p));
+  const buscadas = raices(q);
   if (!buscadas.length) return productos.slice(0, maximo);
-  const calzan = productos.filter((p) => {
-    const suyas = palabras(`${p.nombre} ${p.marca}`);
-    return buscadas.every((b) => suyas.some((s) => s.startsWith(b)));
-  });
+  // Si ninguno tiene todas las palabras, sólo los que tienen más de ellas.
+  const notas = productos.map((p) => aciertos(p, buscadas));
+  const mejor = Math.max(0, ...notas);
   // Si nada calza (un sinónimo, un error de tipeo), se respeta lo que respondió la tienda.
-  if (!calzan.length) return productos.slice(0, maximo);
+  if (!mejor) return productos.slice(0, maximo);
+  const calzan = productos.filter((_, i) => notas[i] === mejor);
   const cercania = (p: Producto) => (palabras(p.nombre)[0]?.startsWith(buscadas[0]) ? 0 : 1);
   return calzan
     .sort((a, b) =>
@@ -31,6 +33,20 @@ export function ordenar(productos: Producto[], q: string, maximo = MAXIMO): Prod
       (a.precioUnidad?.valor ?? a.precio) - (b.precioUnidad?.valor ?? b.precio))
     .slice(0, maximo);
 }
+
+const raices = (q: string) =>
+  palabras(q).filter((p) => !VACIAS.has(p)).map((p) => (p.length > 3 ? p.replace(/(es|s)$/, "") : p));
+
+const aciertos = (p: Producto, buscadas: string[]) => {
+  const suyas = palabras(`${p.nombre} ${p.marca}`);
+  return buscadas.filter((b) => suyas.some((s) => s.startsWith(b))).length;
+};
+
+/** Tiene todo lo buscado: sólo estos pueden llevarse el "más barato". */
+export const calza = (p: Producto, q: string) => {
+  const buscadas = raices(q);
+  return aciertos(p, buscadas) === buscadas.length;
+};
 
 const contenido = (p: Producto) => (p.precioUnidad ? p.precio / p.precioUnidad.valor : 0);
 

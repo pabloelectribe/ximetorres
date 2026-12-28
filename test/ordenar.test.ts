@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { contenido } from "../lib/formato.ts";
 import { emparejar, ordenar } from "../lib/ordenar.ts";
 import type { Producto, SuperId, Unidad } from "../lib/tipos.ts";
 
@@ -26,4 +27,14 @@ test("empareja sólo el mismo producto", () => {
       p("jumbo", "Detergente Líquido Ariel Toque de Downy 3 L", "Ariel", 15000, 3)],
   );
   assert.deepEqual(r.map((x) => [x.lider.precio, x.jumbo.precio]), [[1090, 1190]]);
+});
+
+test("reconoce yoghurt como yogur, exige la marca y no multiplica el peso del pack", () => {
+  const r = ordenar([
+    p("lider", "Yoghurt Batido Yoghito Pack 6 Caja 690 gr", "Soprole", 2090, 0.69, "kg"),
+    p("lider", "Yoghurt Oikos Batido Miel 142 g", "Danone", 1190, 0.142, "kg"),
+    p("lider", "Yoghurt Protein Frutilla 155 g", "Soprole", 840, 0.155, "kg"),
+  ], "yogur oikos");
+  assert.deepEqual(r.map((x) => x.precio), [1190]);
+  assert.equal(contenido("Yoghurt Batido Yoghito Pack 6 Caja 690 gr")?.texto, "690 gr");
 });

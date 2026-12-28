@@ -26,7 +26,9 @@ export function contenido(nombre: string): { cantidad: number; unidad: Unidad; t
   if (peso && peso.cantidad > 0) {
     // "200 g c/u" o "6 un x 200 ml" multiplica; "10 un 500 g" suele ser el peso total.
     const multiplica = n > 1 && (/c\/u|cada un|pack(?: de)? \d+ ?un|x\s*\d+\s*un/.test(t) || /\d\s*(?:un|und|unid|unidades)?\s*x\s*\d/.test(t) || (!unidades && !!pack));
-    return multiplica
+    // "Pack 6 Caja 690 g" es el peso del pack completo, no de cada caja.
+    const esTotal = peso.unidad === "kg" && peso.cantidad > 0.5 && !unidades && !/c\/u|cada un|\d\s*x\s*\d/.test(t);
+    return multiplica && !esTotal
       ? { cantidad: peso.cantidad * n, unidad: peso.unidad, texto: `${n} × ${peso.texto}` }
       : peso;
   }

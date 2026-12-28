@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { comparar, equivalente } from "@/lib/comparar";
 import { precioPorUnidad } from "@/lib/formato";
-import { emparejar } from "@/lib/ordenar";
+import { calza, emparejar } from "@/lib/ordenar";
 import { SUPERS, clave, clp, total, urlLider, type Item, type Lista, type Producto, type SuperId } from "@/lib/tipos";
 
 type Resultado = { estado: "cargando" | "listo" | "error" | "sin-configurar" | "tope"; productos: Producto[]; renueva?: string | null };
@@ -135,7 +135,7 @@ export default function Pagina() {
         .map((i) => [i.id, i] as const),
     ).values(),
   ];
-  const mejores = masBarato([...lider.productos, ...antes, ...jumbo.productos]);
+  const mejores = masBarato([...lider.productos, ...antes, ...jumbo.productos].filter((p) => calza(p, busqueda)));
   const pares = emparejar([...lider.productos], jumbo.productos);
   const emparejados = new Set(pares.flatMap((c) => [c.lider, c.jumbo]));
   const terminos = [...new Set(carrito.map((i) => i.busqueda))];
@@ -196,6 +196,8 @@ export default function Pagina() {
                       {" "}Anota el producto a mano.
                     </p>}
                   {r.estado === "listo" && !r.productos.length && <p>Sin resultados.</p>}
+                  {r.estado === "listo" && r.productos.length > 0 && !r.productos.some((p) => calza(p, busqueda)) &&
+                    <p><small>No hay nada exactamente como “{busqueda}” en {s.nombre}; esto es lo más cercano.</small></p>}
                   <Productos productos={r.productos.filter((p) => !emparejados.has(p))} carrito={carrito} mejores={mejores} cambiar={cambiar} />
                   {s.id === "lider" && antes.length > 0 && <p><small>Anotados antes, con el precio de ese día:</small></p>}
                   {s.id === "lider" && <Productos productos={antes} carrito={carrito} mejores={mejores} cambiar={cambiar} />}
