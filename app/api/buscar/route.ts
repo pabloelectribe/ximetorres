@@ -1,17 +1,24 @@
 import { buscarJumbo } from "@/lib/jumbo";
+import { buscarLider } from "@/lib/lider";
 
-export const maxDuration = 30;
+export const maxDuration = 90;
 
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
-  const q = (p.get("q") ?? "").trim().slice(0, 100);
-  if (q.length < 2)
+  // En minúsculas para que "Leche" y "leche" compartan la misma respuesta guardada.
+  const q = (p.get("q") ?? "").trim().toLowerCase().slice(0, 100);
+  const tienda = p.get("super") ?? "jumbo";
+  if (q.length < 2 || !["jumbo", "lider"].includes(tienda))
     return Response.json({ error: "Búsqueda inválida." }, { status: 400 });
+  const token = process.env.APIFY_TOKEN;
+  if (tienda === "lider" && !token) return Response.json({ error: "sin-configurar" }, { status: 503 });
   try {
-    const productos = await buscarJumbo(q);
-    return Response.json({ productos }, { headers: { "Cache-Control": "public, s-maxage=1800" } });
+    const productos = tienda === "lider" ? await buscarLider(q, token!) : await buscarJumbo(q);
+    // Cada búsqueda nueva en Lider cuesta dinero: la respuesta se reutiliza medio día.
+    const segundos = tienda === "lider" ? 43_200 : 1800;
+    return Response.json({ productos }, { headers: { "Cache-Control": `public, s-maxage=${segundos}` } });
   } catch (e) {
-    console.error("buscar", q, e);
-    return Response.json({ error: "Jumbo no respondió." }, { status: 502 });
+    console.error("buscar", tienda, q, e);
+    return Response.json({ error: "El supermercado no respondió." }, { status: 502 });
   }
 }

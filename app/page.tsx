@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { precioPorUnidad } from "@/lib/formato";
-import { SUPERS, clave, clp, total, urlLider, type Item, type Lista, type Producto } from "@/lib/tipos";
+import { SUPERS, clave, clp, total, urlLider, type Item, type Lista, type Producto, type SuperId } from "@/lib/tipos";
 
-type Resultado = { estado: "cargando" | "listo" | "error"; productos: Producto[] };
+type Resultado = { estado: "cargando" | "listo" | "error" | "sin-configurar"; productos: Producto[] };
+const CARGANDO: Resultado = { estado: "cargando", productos: [] };
 const GUARDADO = "carrito-v1";
 
 const normal = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
@@ -22,7 +23,7 @@ function masBarato(productos: Producto[]) {
 export default function Pagina() {
   const [texto, setTexto] = useState("");
   const [busqueda, setBusqueda] = useState("");
-  const [res, setRes] = useState<Resultado>({ estado: "cargando", productos: [] });
+  const [res, setRes] = useState<Record<SuperId, Resultado>>({ lider: CARGANDO, jumbo: CARGANDO });
   const [items, setItems] = useState<Item[] | null>(null);
   const [listas, setListas] = useState<Lista[]>([]);
   const [nombre, setNombre] = useState("");
@@ -47,22 +48,23 @@ export default function Pagina() {
     else setListas(r.listas);
   }
 
-  async function pedir(q: string, control: AbortController) {
-    setRes({ estado: "cargando", productos: [] });
+  async function pedir(q: string, id: SuperId, control: AbortController) {
+    const poner = (r: Resultado) => setRes((x) => ({ ...x, [id]: r }));
+    poner(CARGANDO);
     try {
-      const r = await fetch(`/api/buscar?q=${encodeURIComponent(q)}`, { signal: control.signal });
+      const r = await fetch(`/api/buscar?super=${id}&q=${encodeURIComponent(q.toLowerCase())}`, { signal: control.signal });
+      if (r.status === 503) return poner({ estado: "sin-configurar", productos: [] });
       if (!r.ok) throw new Error();
-      const { productos } = await r.json();
-      setRes({ estado: "listo", productos });
+      poner({ estado: "listo", productos: (await r.json()).productos });
     } catch {
-      if (!control.signal.aborted) setRes({ estado: "error", productos: [] });
+      if (!control.signal.aborted) poner({ estado: "error", productos: [] });
     }
   }
 
   useEffect(() => {
     if (!busqueda) return;
     const control = new AbortController();
-    pedir(busqueda, control);
+    SUPERS.forEach((s) => pedir(busqueda, s.id, control));
     return () => control.abort();
   }, [busqueda]);
 
@@ -97,9 +99,10 @@ export default function Pagina() {
     setAviso(`Abierta: ${l.nombre}. Los precios son los del día en que se guardó.`);
   }
 
-  // Productos de Lider ya anotados (carrito y listas guardadas, de más nuevo a más viejo) que calzan con la búsqueda.
+  const { lider, jumbo } = res;
+  // Sin resultados automáticos de Lider, se muestran los productos ya anotados o guardados que calzan.
   const palabras = normal(busqueda).split(/\s+/);
-  const deLider = [
+  const antes = lider.estado === "listo" || lider.estado === "cargando" ? [] : [
     ...new Map(
       [...carrito, ...listas.flatMap((l) => l.items)]
         .filter((i) => i.super === "lider" && palabras.every((p) => normal(`${i.nombre} ${i.busqueda}`).includes(p)))
@@ -107,7 +110,7 @@ export default function Pagina() {
         .map((i) => [i.id, i] as const),
     ).values(),
   ];
-  const mejores = masBarato([...deLider, ...res.productos]);
+  const mejores = masBarato([...lider.productos, ...antes, ...jumbo.productos]);
   const terminos = [...new Set(carrito.map((i) => i.busqueda))];
 
   return (
@@ -124,21 +127,28 @@ export default function Pagina() {
         <section>
           <h2>Resultados para “{busqueda}”</h2>
           <div className="columnas">
-            <div>
-              <h3>Lider</h3>
-              <AnotarLider key={busqueda} busqueda={busqueda} agregar={(p) => cambiar(p, 1)} />
-              {deLider.length > 0 && <p><small>Anotados antes, con el precio de ese día:</small></p>}
-              <Productos productos={deLider} carrito={carrito} mejores={mejores} cambiar={cambiar} />
-            </div>
-            <div>
-              <h3>Jumbo</h3>
-              {res.estado === "cargando" && <p>Buscando…</p>}
-              {res.estado === "error" && (
-                <p>No pudimos consultar Jumbo. <button onClick={() => pedir(busqueda, new AbortController())}>Reintentar</button></p>
-              )}
-              {res.estado === "listo" && !res.productos.length && <p>Sin resultados.</p>}
-              <Productos productos={res.productos} carrito={carrito} mejores={mejores} cambiar={cambiar} />
-            </div>
+            {SUPERS.map((s) => {
+              const r = res[s.id];
+              return (
+                <div key={s.id}>
+                  <h3>{s.nombre}</h3>
+                  {r.estado === "cargando" && <p>Buscando…</p>}
+                  {r.estado === "error" && (
+                    <p>No pudimos consultar {s.nombre}. <button onClick={() => pedir(busqueda, s.id, new AbortController())}>Reintentar</button></p>
+                  )}
+                  {r.estado === "listo" && !r.productos.length && <p>Sin resultados.</p>}
+                  <Productos productos={r.productos} carrito={carrito} mejores={mejores} cambiar={cambiar} />
+                  {s.id === "lider" && antes.length > 0 && <p><small>Anotados antes, con el precio de ese día:</small></p>}
+                  {s.id === "lider" && <Productos productos={antes} carrito={carrito} mejores={mejores} cambiar={cambiar} />}
+                  {s.id === "lider" && r.estado !== "cargando" && (
+                    <details open={r.estado !== "listo"}>
+                      <summary>¿No está? Anótalo a mano</summary>
+                      <AnotarLider key={busqueda} busqueda={busqueda} agregar={(p) => cambiar(p, 1)} />
+                    </details>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
