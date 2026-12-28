@@ -1,0 +1,7 @@
+node_modules
+.next
+.vercel
+.env*
+.datos
+next-env.d.ts
+*.tsbuildinfo

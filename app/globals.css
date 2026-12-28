@@ -1,0 +1,25 @@
+/* Estilo mínimo a propósito: el diseño viene al final. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.45 system-ui, sans-serif; color: #1c1c1c; background: #fff; }
+main { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+button, input { font: inherit; padding: .5rem .8rem; }
+.buscador, .guardar { display: flex; flex-wrap: wrap; gap: .5rem; }
+.buscador input { flex: 1; min-width: 0; font-size: 1.25rem; padding: .8rem; }
+.guardar input { flex: 1 1 12rem; }
+.columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.columnas > div { min-width: 0; }
+.productos, .carrito { list-style: none; padding: 0; margin: 0; }
+.productos li { display: flex; gap: .75rem; padding: .75rem 0; border-top: 1px solid #ddd; }
+.productos li > div { display: grid; gap: .2rem; justify-items: start; min-width: 0; }
+.productos img { object-fit: contain; flex: none; }
+.carrito li { display: grid; grid-template-columns: 1fr auto auto; gap: .75rem; align-items: center; padding: .4rem 0; border-top: 1px solid #ddd; }
+.cantidad { display: inline-flex; align-items: center; gap: .6rem; }
+section { margin-top: 2rem; }
+@media (max-width: 640px) {
+  .columnas { gap: .75rem; }
+  .productos li { flex-direction: column; }
+  .carrito li { grid-template-columns: 1fr auto; }
+}
+.anotar { display: flex; flex-wrap: wrap; gap: .5rem; padding-bottom: 1rem; }
+.anotar p { width: 100%; margin: 0; }
+.anotar input { flex: 1 1 100%; min-width: 0; }
