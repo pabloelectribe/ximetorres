@@ -213,7 +213,7 @@ export default function Pagina() {
                       {r.renueva && ` Vuelven el ${new Date(r.renueva).toLocaleDateString("es-CL", { day: "numeric", month: "long" })}.`}
                       {" "}Anota el producto a mano.
                     </p>}
-                  {r.estado === "listo" && !r.productos.length && <p>Sin resultados.</p>}
+                  {r.estado === "listo" && !r.productos.length && <p>{s.id === "lider" ? "El súper de Lider no tiene nada con esas palabras (los vendedores externos no se muestran)." : "Sin resultados."}</p>}
                   {r.estado === "listo" && r.productos.length > 0 && !r.productos.some((p) => calza(p, busqueda)) &&
                     <p><small>No hay nada exactamente como “{busqueda}” en {s.nombre}; esto es lo más cercano.</small></p>}
                   <Productos productos={r.productos.filter((p) => !emparejados.has(p))} carrito={carrito} estrellas={estrellas} cambiar={cambiar} />

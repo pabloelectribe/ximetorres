@@ -7,6 +7,7 @@ test("normaliza precios, ofertas, unidad y stock; omite marketplace", () => {
     { productId: "1", title: "Leche Colun 1 L", price: 1050, regularPrice: 1290, unitPrice: 1050, unitOfMeasure: "l", inStock: true, sellerType: "INTERNAL" },
     { productId: "2", title: "Arroz 1 kg", price: 1500, inStock: false, multiBuyQuantity: 2, multiBuyPrice: 2500 },
     { productId: "3", title: "De un tercero", price: 900, sellerType: "EXTERNAL" },
+    { productId: "4", title: "Perfume", price: 9000, categoryPath: ["Belleza", "Perfumes y fragancias"] },
     { recordType: "NOTE" },
   ]);
   assert.equal(r.length, 2);

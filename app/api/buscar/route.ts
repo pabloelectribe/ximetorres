@@ -21,8 +21,14 @@ export async function GET(req: Request) {
       if (!(await reservarBusqueda(TOPE_MENSUAL, ciclo.id)))
         return Response.json({ error: "tope-mensual", renueva: ciclo.renueva }, { status: 429 });
     }
-    const todos = guardada ?? (tienda === "lider" ? await buscarLider(q, token!) : await buscarJumbo(q));
-    if (tienda === "lider" && !guardada && todos.length) await guardarBusqueda(q, todos);
+    let todos = guardada;
+    if (!todos && tienda === "lider") {
+      const { productos, respondio } = await buscarLider(q, token!);
+      // También si no quedó nada del súper: repetirla no debe pagarse de nuevo.
+      if (respondio) await guardarBusqueda(q, productos);
+      todos = productos;
+    }
+    todos ??= await buscarJumbo(q);
     const productos = ordenar(todos, q);
     // Cada búsqueda nueva en Lider cuesta dinero: la respuesta se reutiliza medio día.
     const segundos = tienda === "lider" ? 43_200 : 1800;
