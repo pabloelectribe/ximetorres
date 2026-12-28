@@ -132,7 +132,7 @@ export default function Pagina() {
               const r = res[s.id];
               return (
                 <div key={s.id}>
-                  <h3>{s.nombre}</h3>
+                  <h3 className="marca"><Logo id={s.id} /></h3>
                   {r.estado === "cargando" && <p>Buscando…</p>}
                   {r.estado === "error" && (
                     <p>No pudimos consultar {s.nombre}. <button onClick={() => pedir(busqueda, s.id, new AbortController())}>Reintentar</button></p>
@@ -159,14 +159,14 @@ export default function Pagina() {
         </section>
       )}
 
-      <section>
+      <section id="carritos">
         <h2>Carritos</h2>
         <div className="columnas">
           {SUPERS.map((s) => {
             const suyos = carrito.filter((i) => i.super === s.id);
             return (
               <div key={s.id}>
-                <h3>{s.nombre}: {clp(total(suyos))}</h3>
+                <h3 className="marca"><Logo id={s.id} /> <span>{clp(total(suyos))}</span></h3>
                 {!suyos.length && <p>Todavía no hay productos.</p>}
                 <ul className="carrito">
                   {suyos.map((i) => (
@@ -225,7 +225,7 @@ export default function Pagina() {
                 <div className="columnas">
                   {SUPERS.map((s) => (
                     <div key={s.id}>
-                      <h3>{s.nombre}</h3>
+                      <h3 className="marca"><Logo id={s.id} /></h3>
                       <ul className="compra">
                         {l.items.filter((i) => i.super === s.id).map((i) => (
                           <li key={i.id}>
@@ -242,8 +242,22 @@ export default function Pagina() {
           ))}
         </ul>
       </section>
+      {carrito.length > 0 && (
+        <a className="total" href="#carritos" aria-label="Ver carritos">
+          {SUPERS.map((s) => (
+            <span key={s.id}>{s.nombre} <strong>{clp(total(carrito.filter((i) => i.super === s.id)))}</strong></span>
+          ))}
+        </a>
+      )}
     </main>
   );
+}
+
+function Logo({ id }: { id: SuperId }) {
+  // Lider bloquea las descargas automáticas de su logo: va escrito en su color.
+  return id === "jumbo"
+    ? <img className="logo" src="/jumbo.svg" alt="Jumbo" width={957} height={163} />
+    : <span className="logo-lider">Lider</span>;
 }
 
 function Cantidad({ item, cambiar }: { item: Item; cambiar: Cambiar }) {
@@ -272,7 +286,7 @@ function Productos({ productos, carrito, mejores, cambiar }: {
             <div>
               {p.marca && <small>{p.marca}</small>}
               <a href={p.url} target="_blank" rel="noreferrer">{p.nombre}</a>
-              <div><strong>{clp(p.precio)}</strong> {p.precioNormal && <s>{clp(p.precioNormal)}</s>}</div>
+              <div><strong className="precio">{clp(p.precio)}</strong> {p.precioNormal && <s>{clp(p.precioNormal)}</s>}</div>
               <small>{[p.formato, u && `${clp(u.valor)} por ${u.unidad}`].filter(Boolean).join(" · ")}</small>
               {p.ofertas.map((o) => <small key={o}>{o}</small>)}
               {u && mejores.get(u.unidad) === p && <mark>Más barato por {u.unidad}</mark>}
