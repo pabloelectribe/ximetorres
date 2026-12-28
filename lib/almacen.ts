@@ -1,7 +1,7 @@
 import { copy, del, get, list, put } from "@vercel/blob";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
-import type { Lista } from "./tipos.ts";
+import type { Lista, Producto } from "./tipos.ts";
 
 // Cada versión es un JSON inmutable en Vercel Blob (almacén privado).
 // En desarrollo, sin Blob configurado, se guarda en ./.datos
@@ -64,6 +64,38 @@ export async function borrar(id: string): Promise<boolean> {
     cursor = r.hasMore ? r.cursor : undefined;
   } while (cursor);
   return false;
+}
+
+const rutaBusqueda = (q: string) => `busquedas-lider/${createHash("sha1").update(q).digest("hex")}.json`;
+
+/** Respuesta de Lider ya pagada y con menos de un día: sale al tiro y no gasta otra búsqueda. */
+export async function busquedaGuardada(q: string): Promise<Producto[] | null> {
+  try {
+    let texto: string;
+    if (enVercel) {
+      const r = await get(rutaBusqueda(q), { access: "private" });
+      if (r?.statusCode !== 200) return null;
+      texto = await new Response(r.stream).text();
+    } else texto = await readFile(`${LOCAL}/${rutaBusqueda(q)}`, "utf8");
+    const { fecha, productos } = JSON.parse(texto);
+    return Date.now() - fecha < 86_400_000 ? productos : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function guardarBusqueda(q: string, productos: Producto[]) {
+  const cuerpo = JSON.stringify({ fecha: Date.now(), productos });
+  try {
+    if (enVercel)
+      await put(rutaBusqueda(q), cuerpo, { access: "private", contentType: "application/json", allowOverwrite: true });
+    else {
+      await mkdir(`${LOCAL}/busquedas-lider`, { recursive: true });
+      await writeFile(`${LOCAL}/${rutaBusqueda(q)}`, cuerpo);
+    }
+  } catch (e) {
+    console.error("guardar búsqueda", e);
+  }
 }
 
 /** Anota una búsqueda pagada en Lider; devuelve false si ya se llegó al tope del ciclo. */

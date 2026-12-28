@@ -33,8 +33,13 @@ section { margin-top: 1.75rem; scroll-margin-top: 1rem; }
 .logo-lider { width: 110px; height: 36px; }
 .productos, .carrito, .compra { list-style: none; padding: 0; margin: 0; }
 .productos li, .carrito li { background: var(--tarjeta); border-radius: 16px; margin-bottom: .75rem; }
-.productos li { display: flex; gap: .75rem; padding: .85rem; }
-.productos li > div { display: grid; gap: .3rem; justify-items: start; min-width: 0; flex: 1; }
+.productos li { display: flex; flex-wrap: wrap; align-content: flex-start; gap: .75rem; padding: .85rem; }
+.productos li.gana { border: 3px solid #128a3e; background: #f1fbf3; }
+.sello { flex: 0 0 100%; margin: 0; background: #128a3e; color: #fff; border-radius: 10px; padding: .5rem .8rem; font-size: 1.15rem; font-weight: 700; text-align: center; }
+.par { align-items: stretch; }
+.par .productos, .par .productos li { height: calc(100% - .75rem); }
+.par .productos { height: 100%; }
+.productos li > div { align-content: start; display: grid; gap: .3rem; justify-items: start; min-width: 0; flex: 1; }
 .productos a { font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
 .productos img { object-fit: contain; flex: none; }
 .precio { font-size: 1.5rem; font-weight: 600; }
@@ -69,7 +74,8 @@ button.secundario { background: var(--fondo); color: var(--tinta); }
   .buscador input { font-size: 1.05rem; padding: 1rem .5rem; }
   .buscador button { padding-inline: 1rem; font-size: 1rem; }
   .columnas { gap: .6rem; }
-  .productos li { flex-direction: column; padding: .7rem; }
+  .productos li { flex-direction: column; flex-wrap: nowrap; padding: .7rem; }
+  .sello { flex: none; align-self: stretch; font-size: .85rem; padding: .35rem; }
   .productos img { align-self: center; width: 72px; height: 72px; }
   .precio { font-size: 1.3rem; }
   .carrito li { grid-template-columns: 1fr; justify-items: start; }

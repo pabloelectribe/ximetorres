@@ -39,7 +39,8 @@ export function leerLider(crudos: Crudo[]): Producto[] {
       url: https(c.url) ?? urlLider(c.title),
       precio,
       precioNormal: (c.regularPrice ?? 0) > precio ? Math.round(c.regularPrice!) : null,
-      precioUnidad: unidad && c.unitPrice ? { valor: c.unitPrice, unidad } : deducido.precioUnidad,
+      // "1 un" en un pack de 2,7 kg no sirve para comparar: manda el peso o volumen del nombre.
+      precioUnidad: unidad && c.unitPrice && !(unidad === "un" && deducido.precioUnidad && deducido.precioUnidad.unidad !== "un") ? { valor: c.unitPrice, unidad } : deducido.precioUnidad,
       formato: deducido.formato,
       ofertas: n && n > 1 && total ? [`Lleva ${n}: ${clp(total / n)} c/u`] : [],
       disponible: c.inStock !== false,
@@ -49,11 +50,11 @@ export function leerLider(crudos: Crudo[]): Producto[] {
 }
 
 export async function buscarLider(q: string, token: string): Promise<Producto[]> {
-  const r = await fetch(`${ACTOR}?timeout=75&maxTotalChargeUsd=0.1`, {
+  const r = await fetch(`${ACTOR}?timeout=150&maxTotalChargeUsd=0.1`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ searchTerms: [q], maxItems: POR_BUSQUEDA, maxItemsPerSearch: POR_BUSQUEDA }),
-    signal: AbortSignal.timeout(80_000),
+    signal: AbortSignal.timeout(160_000),
   });
   if (!r.ok) throw new Error(`Apify respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const filas = ((await r.json()) as Crudo[]).filter((c) => c.recordType !== "NOTE");

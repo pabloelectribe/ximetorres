@@ -1,8 +1,9 @@
-import { reservarBusqueda } from "@/lib/almacen";
+import { busquedaGuardada, guardarBusqueda, reservarBusqueda } from "@/lib/almacen";
 import { buscarJumbo } from "@/lib/jumbo";
+import { ordenar } from "@/lib/ordenar";
 import { buscarLider, cicloApify, TOPE_MENSUAL } from "@/lib/lider";
 
-export const maxDuration = 90;
+export const maxDuration = 200;
 
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
@@ -14,12 +15,15 @@ export async function GET(req: Request) {
   const token = process.env.APIFY_TOKEN;
   if (tienda === "lider" && !token) return Response.json({ error: "sin-configurar" }, { status: 503 });
   try {
-    if (tienda === "lider") {
+    const guardada = tienda === "lider" ? await busquedaGuardada(q) : null;
+    if (tienda === "lider" && !guardada) {
       const ciclo = await cicloApify(token!);
       if (!(await reservarBusqueda(TOPE_MENSUAL, ciclo.id)))
         return Response.json({ error: "tope-mensual", renueva: ciclo.renueva }, { status: 429 });
     }
-    const productos = tienda === "lider" ? await buscarLider(q, token!) : await buscarJumbo(q);
+    const todos = guardada ?? (tienda === "lider" ? await buscarLider(q, token!) : await buscarJumbo(q));
+    if (tienda === "lider" && !guardada && todos.length) await guardarBusqueda(q, todos);
+    const productos = ordenar(todos, q);
     // Cada búsqueda nueva en Lider cuesta dinero: la respuesta se reutiliza medio día.
     const segundos = tienda === "lider" ? 43_200 : 1800;
     return Response.json({ productos }, { headers: { "Cache-Control": `public, s-maxage=${segundos}` } });
