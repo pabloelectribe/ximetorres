@@ -4,6 +4,8 @@ import { urlLider, type Producto } from "./tipos.ts";
 // Lider bloquea las consultas automáticas, así que los datos vienen de un servicio de terceros
 // (actor scraperschile/lider-cl en Apify). Se paga por producto: por eso se piden pocos.
 export const POR_BUSQUEDA = 20;
+/** 80 búsquedas × ~US$0,06 ≈ el crédito mensual gratuito de Apify (US$5). */
+export const TOPE_MENSUAL = 80;
 const ACTOR = "https://api.apify.com/v2/acts/scraperschile~lider-cl/run-sync-get-dataset-items";
 
 type Crudo = {
