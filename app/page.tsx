@@ -131,8 +131,15 @@ export default function Pagina() {
 
   return (
     <main>
-      <h1>El súper de Xime</h1>
+      <header>
+        <img src="/logo.svg" alt="" width={76} height={76} />
+        <div>
+          <h1>super<span>xime</span></h1>
+          <p>El súper de Xime: Lider y Jumbo, lado a lado</p>
+        </div>
+      </header>
       <form className="buscador" onSubmit={(e) => { e.preventDefault(); if (texto.trim().length > 1) setBusqueda(texto.trim()); }}>
+        <span aria-hidden="true">🔎</span>
         <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)}
           placeholder="¿Qué necesitas? leche, arroz, detergente…" aria-label="Buscar productos" autoFocus />
         <button>Buscar</button>
@@ -307,10 +314,8 @@ function Comparacion({ items }: { items: Item[] }) {
 }
 
 function Logo({ id }: { id: SuperId }) {
-  // Lider bloquea las descargas automáticas de su logo: va escrito en su color.
-  return id === "jumbo"
-    ? <img className="logo" src="/jumbo.svg" alt="Jumbo" width={957} height={163} />
-    : <span className="logo-lider">Lider</span>;
+  const nombre = SUPERS.find((s) => s.id === id)!.nombre;
+  return <img className={`logo logo-${id}`} src={`/${id}.svg`} alt={nombre} />;
 }
 
 function Cantidad({ item, cambiar }: { item: Item; cambiar: Cambiar }) {
